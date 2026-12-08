@@ -34,4 +34,8 @@ A fingerprint proves that a file existed, unchanged, from the moment it was stam
 
 This repository's own scheduled job runs on the 3rd and the 10th of every month. It downloads the public CSV, adds any newly closed month with its fingerprint and timestamp proof, and checks that every month already here still matches its published fingerprint. A published month is never overwritten: if one ever changed at the source, the job stops with an error instead. Its runs and their logs are public under this repository's Actions tab.
 
+## Reuse
+
+The record is free to reuse, including commercially, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as long as you give credit (see `LICENSE` for the suggested credit). Please keep the note that the reference is the National Weather Service's modeled WBGT, so readers know these figures compare two models, not instruments.
+
 Contact: info@wetbulbtracker.com
