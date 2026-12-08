@@ -6,7 +6,7 @@ This repository keeps the monthly accuracy record of [WetBulbTracker](https://we
 
 For each closed UTC month, WetBulbTracker files one row per reference, population and segment: how close its WBGT estimates were to the reference over that month. Rows are written once and never edited. The live record is public at <https://wetbulbtracker.com/api/bias/monthly> (add `?format=csv` for a CSV).
 
-Today the reference is the National Weather Service's modeled WBGT (reference tier C, a model output). So these figures describe agreement between two models, not error against instruments. Months filed after they closed carry `computed_late = true`. The method is described at <https://wetbulbtracker.com/methodology>, and the live figures at <https://wetbulbtracker.com/validation>.
+Today the reference is the National Weather Service's modeled WBGT (reference tier C, a model output). So these figures describe agreement between two models, not error against instruments. In the live record's JSON form, a month filed more than seven days after it closed carries `computed_late = true`; the CSV, and so the files here, leave that column out. The method is described at <https://wetbulbtracker.com/methodology>, and the live figures at <https://wetbulbtracker.com/validation>.
 
 ## What is here
 
@@ -15,6 +15,8 @@ Today the reference is the National Weather Service's modeled WBGT (reference ti
 | `months/YYYY-MM.csv` | That month's rows, exactly as the record's CSV served them on the day they were published: the header line, then the month's rows, UTF-8, LF line endings |
 | `fingerprints.csv` | Each month's SHA-256 fingerprint, its row count, and the date it was first published here |
 | `proofs/YYYY-MM.csv.ots` | An [OpenTimestamps](https://opentimestamps.org) proof that the month's file existed on that date, anchored in the Bitcoin blockchain |
+| `.github/workflows/monthly.yml` | The scheduled job that adds each new month (see below) |
+| `tools/` | The two small scripts the job runs: `fingerprint.mjs` files and stamps months, `upgrade.mjs` completes proofs once Bitcoin has confirmed them |
 
 ## How to check a month
 
@@ -26,6 +28,10 @@ Today the reference is the National Weather Service's modeled WBGT (reference ti
 
 ## What a fingerprint proves
 
-A fingerprint proves that a file existed, unchanged, from the moment it was stamped. The months filed before this repository began (June to October 2026) were stamped on 2026-11-24. From November 2026 on, each month is stamped shortly after it is filed.
+A fingerprint proves that a file existed, unchanged, from the moment it was stamped. The months filed before this repository began (June to October 2026) were stamped on 2026-11-24, and November 2026 on 2026-12-08. From December 2026 on, the scheduled job stamps each month within a few days of its close.
+
+## How a month gets here
+
+This repository's own scheduled job runs on the 3rd and the 10th of every month. It downloads the public CSV, adds any newly closed month with its fingerprint and timestamp proof, and checks that every month already here still matches its published fingerprint. A published month is never overwritten: if one ever changed at the source, the job stops with an error instead. Its runs and their logs are public under this repository's Actions tab.
 
 Contact: info@wetbulbtracker.com

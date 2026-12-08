@@ -1,0 +1,50 @@
+# Files each newly closed month of WetBulbTracker's public accuracy record, with its
+# fingerprint and an OpenTimestamps proof, and checks that every month already here
+# still matches what was published. It never overwrites a published month: if one ever
+# changed at the source, this job stops with an error instead.
+name: File the new month
+
+on:
+  schedule:
+    # 15:00 UTC on the 3rd and the 10th of each month. The site files a closed month
+    # within a day or two; the second run upgrades the new month's timestamp once
+    # Bitcoin has confirmed it.
+    - cron: "0 15 3,10 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: file-month
+  cancel-in-progress: false
+
+jobs:
+  file:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Install the timestamp library
+        working-directory: tools
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Read the public record
+        run: curl -fsS --retry 3 --retry-delay 30 -A "accuracy-record-action" -o "$RUNNER_TEMP/record.csv" "https://wetbulbtracker.com/api/bias/monthly?format=csv"
+      - name: File new months and check the published ones
+        run: node tools/fingerprint.mjs "$RUNNER_TEMP/record.csv" . "$(date -u +%F)"
+      - name: Upgrade timestamps Bitcoin has confirmed
+        run: node tools/upgrade.mjs .
+      - name: Commit any change
+        run: |
+          if [ -z "$(git status --porcelain -- months proofs fingerprints.csv)" ]; then
+            echo "Nothing new."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add months proofs fingerprints.csv
+          git commit -m "The record as served on $(date -u +%F)"
+          git push
