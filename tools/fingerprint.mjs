@@ -1,5 +1,6 @@
 // Split the public monthly accuracy record (CSV from /api/bias/monthly?format=csv) into one file per month,
-// fingerprint each with SHA-256, and stamp each file with OpenTimestamps.
+// fingerprint each with SHA-256, and stamp each file with OpenTimestamps. Only the rows of the comparison
+// with the National Weather Service's modeled WBGT (ref_source nws, ref_tier C) are filed; see below.
 // Usage: node fingerprint.mjs <source.csv> <repo dir> <published YYYY-MM-DD>
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
@@ -17,8 +18,42 @@ const header = lines[0];
 if (!header.startsWith("month_start,")) throw new Error("unexpected header");
 const rows = lines.slice(1).filter((l) => l.length > 0);
 
+// This repository files one comparison: WetBulbTracker's WBGT against the National Weather Service's
+// modeled WBGT (ref_source nws, reference tier C), the record its README describes. A row of any other
+// reference is left out of every file here and counted without its values, so nothing of another kind
+// is published here until this script is changed on purpose.
+function cells(line) {
+  const out = [];
+  let cur = "";
+  let quoted = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (quoted) {
+      if (ch !== '"') cur += ch;
+      else if (line[i + 1] === '"') { cur += '"'; i++; }
+      else quoted = false;
+    } else if (ch === '"') quoted = true;
+    else if (ch === ",") { out.push(cur); cur = ""; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out;
+}
+const columns = cells(header);
+const SOURCE = columns.indexOf("ref_source");
+const TIER = columns.indexOf("ref_tier");
+if (SOURCE < 0 || TIER < 0) throw new Error("header lacks ref_source or ref_tier");
+const filed = rows.filter((r) => {
+  const c = cells(r);
+  return c[SOURCE] === "nws" && c[TIER] === "C";
+});
+const leftOut = rows.length - filed.length;
+if (leftOut > 0) console.log(`left out ${leftOut} row(s) of another reference; this repository files only the NWS comparison`);
+// A source with rows but none of this comparison is a change to look at, not a month to skip quietly.
+if (rows.length > 0 && filed.length === 0) throw new Error("the source holds no NWS comparison rows; nothing filed");
+
 const byMonth = new Map();
-for (const r of rows) {
+for (const r of filed) {
   const m = r.slice(0, 10);
   if (!/^\d{4}-\d{2}-01$/.test(m)) throw new Error(`bad month_start: ${r.slice(0, 20)}`);
   if (!byMonth.has(m)) byMonth.set(m, []);

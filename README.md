@@ -6,7 +6,7 @@ This repository keeps the monthly accuracy record of [WetBulbTracker](https://we
 
 For each closed UTC month, WetBulbTracker files one row per reference, population and segment: how close its WBGT estimates were to the reference over that month. Rows are written once and never edited. The live record is public at <https://wetbulbtracker.com/api/bias/monthly> (add `?format=csv` for a CSV).
 
-Today the reference is the National Weather Service's modeled WBGT (reference tier C, a model output). So these figures describe agreement between two models, not error against instruments. In the live record's JSON form, a month filed more than seven days after it closed carries `computed_late = true`; the CSV, and so the files here, leave that column out. The method is described at <https://wetbulbtracker.com/methodology>, and the live figures at <https://wetbulbtracker.com/validation>.
+Today the reference is the National Weather Service's modeled WBGT (reference tier C, a model output). So these figures describe agreement between two models, not error against instruments. The files here hold only that comparison's rows (`ref_source` nws, `ref_tier` C); the job leaves out any row of another reference. A month whose figures were computed more than seven days after it closed carries `computed_late = true`; here, that is June, July and August 2026. The method is described at <https://wetbulbtracker.com/methodology>, and the live figures at <https://wetbulbtracker.com/validation>.
 
 ## What is here
 
@@ -16,7 +16,7 @@ Today the reference is the National Weather Service's modeled WBGT (reference ti
 | `fingerprints.csv` | Each month's SHA-256 fingerprint, its row count, and the date it was first published here |
 | `proofs/YYYY-MM.csv.ots` | An [OpenTimestamps](https://opentimestamps.org) proof that the month's file existed on that date, anchored in the Bitcoin blockchain |
 | `.github/workflows/monthly.yml` | The scheduled job that adds each new month (see below) |
-| `tools/` | The two small scripts the job runs: `fingerprint.mjs` files and stamps months, `upgrade.mjs` completes proofs once Bitcoin has confirmed them |
+| `tools/` | The two small scripts the job runs: `fingerprint.mjs` files and stamps months (the NWS comparison's rows only), `upgrade.mjs` completes proofs once Bitcoin has confirmed them |
 
 ## How to check a month
 
@@ -32,10 +32,17 @@ A fingerprint proves that a file existed, unchanged, from the moment it was stam
 
 ## How a month gets here
 
-This repository's own scheduled job runs on the 3rd and the 10th of every month. It downloads the public CSV, adds any newly closed month with its fingerprint and timestamp proof, and checks that every month already here still matches its published fingerprint. A published month is never overwritten: if one ever changed at the source, the job stops with an error instead. Its runs and their logs are public under this repository's Actions tab.
+This repository's own scheduled job runs on the 3rd and the 10th of every month. It downloads the public CSV, keeps the NWS comparison's rows, adds any newly closed month with its fingerprint and timestamp proof, and checks that every month already here still matches its published fingerprint. A published month is never overwritten: if one ever changed at the source, the job stops with an error instead. Its runs and their logs are public under this repository's Actions tab.
+
+## Credits
+
+- Weather data: our WBGT is computed from weather forecast data. Weather data by [Open-Meteo.com](https://open-meteo.com/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), modified.
+- The comparison reference: the National Weather Service's modeled, gridded WBGT, from its [public forecast API](https://www.weather.gov/documentation/services-web-api).
+
+Neither Open-Meteo nor the National Weather Service computed, reviewed or endorses these figures.
 
 ## Reuse
 
-The record is free to reuse, including commercially, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as long as you give credit (see `LICENSE` for the suggested credit). Please keep the note that the reference is the National Weather Service's modeled WBGT, so readers know these figures compare two models, not instruments.
+The record is free to reuse, including commercially, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), as long as you give credit (see `LICENSE` for the suggested credit). Please keep the note that the reference is the National Weather Service's modeled WBGT, so readers know these figures compare two models, not instruments. With any figure you republish, please keep the weather data credit too: "Weather data by Open-Meteo.com (CC BY 4.0), modified".
 
 Contact: info@wetbulbtracker.com
